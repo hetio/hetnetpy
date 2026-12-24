@@ -111,7 +111,7 @@ class BaseEdge(ElemMask):
     def __str__(self):
         source, target, kind, direction = self.get_id()
         dir_abbrev = direction_to_abbrev[direction]
-        return "{0} {3} {2} {3} {1}".format(source, target, kind, dir_abbrev)
+        return f"{source} {dir_abbrev} {kind} {dir_abbrev} {target}"
 
     def get_unicode_str(self):
         """
@@ -119,7 +119,7 @@ class BaseEdge(ElemMask):
         """
         source, target, kind, direction = self.get_id()
         dir_abbrev = direction_to_unicode_abbrev[direction]
-        return "{0}{3}{2}{3}{1}".format(source, target, kind, dir_abbrev)
+        return f"{source}{dir_abbrev}{kind}{dir_abbrev}{target}"
 
 
 class BasePath(IterMask):
@@ -172,7 +172,7 @@ class BasePath(IterMask):
                 edge.source.name if hasattr(edge, "name") else edge.source.identifier
             )
             dir_abbrev = direction_to_unicode_abbrev[direction]
-            s += "{0}{2}{1}{2}".format(source, kind, dir_abbrev)
+            s += f"{source}{dir_abbrev}{kind}{dir_abbrev}"
         target = edge.target.name if hasattr(edge, "name") else edge.target.identifier
         s += target
         return s
@@ -511,9 +511,7 @@ class MetaEdge(BaseEdge):
         return re.sub("[<>]", "", metaedge.abbrev)
 
     def filesystem_str(self):
-        s = "{0}{2}{1}-{3}".format(
-            self.source.abbrev, self.target.abbrev, self.kind_abbrev, self.direction
-        )
+        s = f"{self.source.abbrev}{self.kind_abbrev}{self.target.abbrev}-{self.direction}"
         return s.translate(None, "><")
 
     @property
@@ -821,6 +819,6 @@ class Path(BasePath):
         s = ""
         for edge in self:
             dir_abbrev = direction_to_abbrev[edge.metaedge.direction]
-            s += "{0} {1} {2} {1} ".format(edge.source, dir_abbrev, edge.metaedge.kind)
+            s += f"{edge.source} {dir_abbrev} {edge.metaedge.kind} {dir_abbrev} "
         s = f"{s}{self.target()}"
         return s
