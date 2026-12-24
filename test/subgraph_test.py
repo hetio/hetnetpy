@@ -1,5 +1,6 @@
 import os
 
+import hetnetpy.hetnet
 import hetnetpy.readwrite
 
 directory = os.path.dirname(os.path.abspath(__file__))
@@ -106,3 +107,18 @@ def test_subgraph_metaedges_subset():
     assert subgraph.metagraph.n_edges == 1
     assert subgraph.n_nodes == 7
     assert subgraph.n_edges == 5
+
+
+def test_subgraph_keeps_edge_data():
+    metagraph = hetnetpy.hetnet.MetaGraph.from_edge_tuples([("A", "B", "x", "both")])
+    graph = hetnetpy.hetnet.Graph(metagraph)
+    source = graph.add_node("A", 1)
+    target = graph.add_node("B", 1)
+    edge, _ = graph.add_edge(source, target, "x", "both", {"weight": 5})
+    subgraph = graph.get_subgraph()
+    (copied,) = subgraph.get_edges()
+    assert copied.data == {"weight": 5}
+    assert copied.inverse.data == {"weight": 5}
+    # changing the copy does not change the original
+    copied.data["weight"] = 6
+    assert edge.data == {"weight": 5}
