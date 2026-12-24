@@ -1,5 +1,6 @@
 import importlib
 import platform
+import warnings
 
 import pytest
 
@@ -12,10 +13,12 @@ def test_relocation_warning():
     """
     https://github.com/hetio/hetnetpy/issues/40
     """
-    with pytest.warns(FutureWarning, match="package has been renamed to 'hetnetpy'"):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", FutureWarning)
         import hetio
 
-        # Reload module to ensure warning tiggers
+    # Reload module to ensure warning tiggers
+    with pytest.warns(FutureWarning, match="package has been renamed to 'hetnetpy'"):
         importlib.reload(hetio)
 
 

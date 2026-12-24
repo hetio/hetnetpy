@@ -98,7 +98,7 @@ def create_abbreviations(metagraph):
         value = edge[2]
         edge_set_to_keys.setdefault(key, list()).append(value)
 
-    for edge_set, keys in list(edge_set_to_keys.items()):
+    for keys in edge_set_to_keys.values():
         key_to_abbrev = find_abbrevs(keys)
         for key, abbrev in list(key_to_abbrev.items()):
             previous_abbrev = kind_to_abbrev.get(key)

@@ -56,7 +56,7 @@ def test_extract_metapaths():
 
 
 @pytest.mark.parametrize(
-    "max_length,exclude_inverts,n_metapaths",
+    ("max_length", "exclude_inverts", "n_metapaths"),
     [
         (0, False, 0),
         (0, True, 0),

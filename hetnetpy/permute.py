@@ -5,7 +5,7 @@ import random
 from hetnetpy.hetnet import Graph
 
 
-def permute_graph(graph, multiplier=10, seed=0, metaedge_to_excluded=dict(), log=False):
+def permute_graph(graph, multiplier=10, seed=0, metaedge_to_excluded=None, log=False):
     """
     Derive a permuted hetnet from an input hetnet. This method applies the
     XSwap algorithm separately for each metaedge. Hence, node degree is
@@ -64,7 +64,7 @@ def permute_graph(graph, multiplier=10, seed=0, metaedge_to_excluded=dict(), log
         if log:
             logging.info(metaedge)
 
-        excluded_pair_set = metaedge_to_excluded.get(metaedge, set())
+        excluded_pair_set = (metaedge_to_excluded or {}).get(metaedge, set())
         pair_list = [(edge.source.get_id(), edge.target.get_id()) for edge in edges]
         directed = metaedge.direction != "both"
         permuted_pair_list, stats = permute_pair_list(
@@ -90,7 +90,7 @@ def permute_pair_list(
     pair_list,
     directed=False,
     multiplier=10,
-    excluded_pair_set=set(),
+    excluded_pair_set=frozenset(),
     seed=0,
     log=False,
     inplace=False,

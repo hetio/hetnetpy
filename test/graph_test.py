@@ -206,7 +206,7 @@ def get_hetionet_metagraph():
 
 
 @pytest.mark.parametrize(
-    ["metapath", "symmetry"],
+    ("metapath", "symmetry"),
     [
         ("GiG", True),
         ("GiGiG", True),
@@ -233,3 +233,27 @@ def test_metapath_symmetry(metapath, symmetry):
         # Test only single metapath object is created
         # https://github.com/hetio/hetnetpy/issues/38
         assert metapath is metapath.inverse
+
+
+def test_default_data_is_not_shared():
+    metagraph = hetnetpy.hetnet.MetaGraph.from_edge_tuples([("A", "B", "x", "both")])
+    graph = hetnetpy.hetnet.Graph(metagraph)
+    node_0 = graph.add_node("A", 0)
+    node_1 = graph.add_node("A", 1)
+    target = graph.add_node("B", 0)
+    node_0.data["weight"] = 1
+    assert node_1.data == {}
+    edge_0, inverse_0 = graph.add_edge(node_0, target, "x", "both")
+    edge_1, _ = graph.add_edge(node_1, target, "x", "both")
+    edge_0.data["weight"] = 1
+    assert inverse_0.data == {"weight": 1}
+    assert edge_1.data == {}
+
+
+def test_metaedge_filesystem_str():
+    metagraph = hetnetpy.hetnet.MetaGraph.from_edge_tuples(
+        [("Gene", "Gene", "regulates", "forward")]
+    )
+    metaedge = metagraph.get_edge(("Gene", "Gene", "regulates", "forward"))
+    assert metaedge.abbrev == "Gr>G"
+    assert metaedge.filesystem_str() == "GrG-forward"

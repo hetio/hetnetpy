@@ -7,4 +7,4 @@ if __name__ == "hetio":
         "Future versions will remove the ability to 'import hetio'. "
         "Switch to 'import hetnetpy'."
     )
-    warnings.warn(message, FutureWarning)
+    warnings.warn(message, FutureWarning, stacklevel=2)
