@@ -51,37 +51,40 @@ def open_read_file(path, text_mode=True):
     Automatically detects and supports urls and gzip/bzip2 compression.
 
     text_mode : bool
-        whether to return a text mode or byte mode file
+        whether to return a text mode or byte mode file. Text is decoded as UTF-8,
+        unless a server states another character set for an uncompressed file.
     """
     path = fspath(path)
     opener = get_opener(path)
     mode = "rt" if text_mode else "rb"
+    encoding = "utf-8" if text_mode else None
     # Read from URL
     if re.match("^(http|ftp)s?://", path):
         with urlopen(path) as response:
             content = response.read()
 
-        if text_mode and opener == io.open:
-            encoding = response.headers.get_content_charset()
-            text = content.decode(encoding)
-            return io.StringIO(text)
+        if opener == io.open:
+            if not text_mode:
+                return io.BytesIO(content)
+            charset = response.headers.get_content_charset("utf-8")
+            return io.StringIO(content.decode(charset))
 
-        else:
-            b = io.BytesIO(content)
-            return opener(b, mode)
+        return opener(io.BytesIO(content), mode, encoding=encoding)
 
     # Read from file
-    return opener(path, mode)
+    return opener(path, mode, encoding=encoding)
 
 
-def open_write_file(path, mode="wt"):
+def open_write_file(path, mode="wt", newline=None):
     """
     Return a write-text mode file object from the path.
     Automatically detects and supports gzip/bzip2 compression.
+    Text is encoded as UTF-8. Use newline="" when writing with the csv module.
     """
     path = fspath(path)
     opener = get_opener(path)
-    return opener(path, mode)
+    encoding = None if "b" in mode else "utf-8"
+    return opener(path, mode, encoding=encoding, newline=newline)
 
 
 def load(read_file, formatting):
@@ -260,7 +263,7 @@ def write_nodetable(graph, path):
         rows.append(row)
     rows.sort(key=operator.itemgetter("kind", "id"))
     fieldnames = ["id", "name", "kind"]
-    write_file = open_write_file(path)
+    write_file = open_write_file(path, newline="")
     writer = csv.DictWriter(write_file, fieldnames=fieldnames, delimiter="\t")
     writer.writeheader()
     writer.writerows(rows)
@@ -271,7 +274,7 @@ def write_sif(graph, path, max_edges=None, seed=0):
     """Write a sif encoding of the graph edges."""
     if max_edges is not None:
         assert isinstance(max_edges, int)
-    sif_file = open_write_file(path)
+    sif_file = open_write_file(path, newline="")
     writer = csv.writer(sif_file, delimiter="\t")
     writer.writerow(["source", "metaedge", "target"])
     metaedge_to_edges = graph.get_metaedge_to_edges(exclude_inverts=True)
