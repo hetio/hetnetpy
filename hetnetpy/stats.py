@@ -68,9 +68,9 @@ def plot_degrees_for_metanode(graph, metanode, col_wrap=2, facet_height=4):
         sharex=False,
         sharey=False,
         col_wrap=col_wrap,
-        size=facet_height,
+        height=facet_height,
     )
-    grid.map(seaborn.distplot, "degree", kde=False)
+    grid.map(seaborn.histplot, "degree")
     grid.set_titles("{col_name}")
     return grid
 
@@ -94,18 +94,16 @@ def plot_degrees(graph, path):
 def get_metanode_df(graph):
     rows = list()
     for metanode, nodes in graph.get_metanode_to_nodes().items():
-        series = pandas.Series()
-        series["metanode"] = metanode
-        series["abbreviation"] = metanode.abbrev
+        row = {}
+        row["metanode"] = metanode
+        row["abbreviation"] = metanode.abbrev
         metaedges = set()
         for metaedge in metanode.edges:
             metaedges |= {metaedge, metaedge.inverse}
-        series["metaedges"] = sum(not metaedge.inverted for metaedge in metaedges)
-        series["nodes"] = len(nodes)
-        series["unconnected_nodes"] = sum(
-            not any(node.edges.values()) for node in nodes
-        )
-        rows.append(series)
+        row["metaedges"] = sum(not metaedge.inverted for metaedge in metaedges)
+        row["nodes"] = len(nodes)
+        row["unconnected_nodes"] = sum(not any(node.edges.values()) for node in nodes)
+        rows.append(row)
 
     metanode_df = pandas.DataFrame(rows).sort_values("metanode")
     return metanode_df
@@ -114,13 +112,13 @@ def get_metanode_df(graph):
 def get_metaedge_df(graph):
     rows = list()
     for metaedge, edges in graph.get_metaedge_to_edges(exclude_inverts=True).items():
-        series = pandas.Series()
-        series["metaedge"] = str(metaedge)
-        series["abbreviation"] = metaedge.abbrev
-        series["edges"] = len(edges)
-        series["source_nodes"] = len({edge.source for edge in edges})
-        series["target_nodes"] = len({edge.target for edge in edges})
-        rows.append(series)
+        row = {}
+        row["metaedge"] = str(metaedge)
+        row["abbreviation"] = metaedge.abbrev
+        row["edges"] = len(edges)
+        row["source_nodes"] = len({edge.source for edge in edges})
+        row["target_nodes"] = len({edge.target for edge in edges})
+        rows.append(row)
     metaedge_df = pandas.DataFrame(rows).sort_values("metaedge")
     return metaedge_df
 
@@ -131,17 +129,17 @@ def get_metaedge_style_df(metagraph):
     """
     rows = list()
     for metaedge in metagraph.get_edges(exclude_inverts=False):
-        series = pandas.Series()
-        series["metaedge"] = str(metaedge)
-        series["unicode_metaedge"] = metaedge.get_unicode_str()
-        series["standard_metaedge"] = str(
+        row = {}
+        row["metaedge"] = str(metaedge)
+        row["unicode_metaedge"] = metaedge.get_unicode_str()
+        row["standard_metaedge"] = str(
             metaedge.inverse if metaedge.inverted else metaedge
         )
-        series["abbreviation"] = metaedge.abbrev
-        series["standard_abbreviation"] = metaedge.get_standard_abbrev()
-        series["source"] = str(metaedge.source)
-        series["target"] = str(metaedge.target)
-        series["inverted"] = int(metaedge.inverted)
-        rows.append(series)
+        row["abbreviation"] = metaedge.abbrev
+        row["standard_abbreviation"] = metaedge.get_standard_abbrev()
+        row["source"] = str(metaedge.source)
+        row["target"] = str(metaedge.target)
+        row["inverted"] = int(metaedge.inverted)
+        rows.append(row)
     metaedge_style_df = pandas.DataFrame(rows).sort_values("metaedge")
     return metaedge_style_df
