@@ -1,9 +1,9 @@
 # Hetnets in Python
 
-[![CI Status](https://img.shields.io/github/actions/workflow/status/hetio/hetnetpy/build.yaml?branch=main&label=actions&logo=github)](https://github.com/hetio/hetnetpy/actions)
-[![PyPI](https://img.shields.io/pypi/v/hetnetpy.svg?logo=pypi&logoColor=white)](https://pypi.org/project/hetnetpy/)
-[![Latest DOI](https://zenodo.org/badge/14475/dhimmel/hetio.svg)](https://zenodo.org/badge/latestdoi/14475/dhimmel/hetio)
-[![GitHub issues](https://img.shields.io/github/issues/hetio/hetnetpy.svg?logo=github)](https://github.com/hetio/hetnetpy/issues)
+[![GitHub Actions CI Build Status](https://img.shields.io/github/actions/workflow/status/hetio/hetnetpy/build.yaml?branch=main&label=actions&style=for-the-badge&logo=github&logoColor=white)](https://github.com/hetio/hetnetpy/actions)
+[![PyPI](https://img.shields.io/pypi/v/hetnetpy.svg?style=for-the-badge&logo=PyPI&logoColor=white)](https://pypi.org/project/hetnetpy/)
+[![Zenodo DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.597438-1682D4?style=for-the-badge&logo=zenodo&logoColor=white)](https://doi.org/10.5281/zenodo.597438)
+[![GitHub issues](https://img.shields.io/github/issues/hetio/hetnetpy.svg?style=for-the-badge&logo=github&logoColor=white)](https://github.com/hetio/hetnetpy/issues)
 
 ## Overview
 
