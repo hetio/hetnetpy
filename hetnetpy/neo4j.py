@@ -213,7 +213,7 @@ def construct_degree_clause(metarels):
     return degree_query
 
 
-def construct_using_clause(metarels, join_hint, index_hint):
+def construct_using_clause(metarels, join_hint, index_hint, property="name"):
     """
     Create a Cypher query clause that gives the planner hints to speed up the query
 
@@ -229,8 +229,11 @@ def construct_using_clause(metarels, join_hint, index_hint):
         the node to join on.
     index_hint : bool
         whether to add index hints which specifies the properties of the source
-        and target nodes to use for lookup. Enabling both `index_hint` and
-        `join_hint` can cause the query to fail.
+        and target nodes to use for lookup. Neo4j rejects a
+        `join_hint` on the source or target node when `index_hint` is enabled.
+    property : str
+        which property the index hints refer to, i.e. the property used for
+        source and target node lookup
     """
     using_query = ""
     # Specify index hint for node lookup
@@ -251,6 +254,10 @@ def construct_using_clause(metarels, join_hint, index_hint):
     if join_hint is not False:
         if join_hint is True or join_hint == "midpoint":
             join_hint = len(metarels) // 2
+            if index_hint and join_hint == 0:
+                # the midpoint of a single edge is the source node, which already has
+                # an index hint, and Neo4j rejects two hints for the same node
+                return using_query
         join_hint = int(join_hint)
         assert join_hint >= 0
         assert join_hint <= len(metarels)
@@ -351,8 +358,8 @@ def construct_dwpc_query(
         the node to join on.
     index_hint : bool
         whether to add index hints which specifies the properties of the source
-        and target nodes to use for lookup. Enabling both `index_hint` and
-        `join_hint` can cause the query to fail.
+        and target nodes to use for lookup. Neo4j rejects a
+        `join_hint` on the source or target node when `index_hint` is enabled.
     unique_nodes : bool or str
         whether to exclude paths with duplicate nodes. To not enforce node
         uniqueness, use `False`. Methods for enforcing node uniqueness are:
@@ -372,7 +379,7 @@ def construct_dwpc_query(
     # create cypher path degree query
     degree_query = construct_degree_clause(metarels)
 
-    using_query = construct_using_clause(metarels, join_hint, index_hint)
+    using_query = construct_using_clause(metarels, join_hint, index_hint, property)
 
     # Unique node constraint (pevent paths with duplicate nodes)
     unique_nodes_query = construct_unique_nodes_clause(metarels, unique_nodes)
@@ -445,8 +452,8 @@ def construct_pdp_query(
         the node to join on.
     index_hint : bool
         whether to add index hints which specifies the properties of the source
-        and target nodes to use for lookup. Enabling both `index_hint` and
-        `join_hint` can cause the query to fail.
+        and target nodes to use for lookup. Neo4j rejects a
+        `join_hint` on the source or target node when `index_hint` is enabled.
     unique_nodes : bool or str
         whether to exclude paths with duplicate nodes. To not enforce node
         uniqueness, use `False`. Methods for enforcing node uniqueness are:
@@ -468,7 +475,7 @@ def construct_pdp_query(
     # create cypher path degree query
     degree_query = construct_degree_clause(metarels)
 
-    using_query = construct_using_clause(metarels, join_hint, index_hint)
+    using_query = construct_using_clause(metarels, join_hint, index_hint, property)
 
     # Unique node constraint (pevent paths with duplicate nodes)
     unique_nodes_query = construct_unique_nodes_clause(metarels, unique_nodes)
