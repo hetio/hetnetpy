@@ -1,6 +1,119 @@
 [build-system]
-requires = ["setuptools>=42", "wheel", "setuptools_scm[toml]>=3.4"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools_scm]
 # including this section enables version inference
+
+[project]
+name = "hetnetpy"
+maintainers = [{name = "Daniel Himmelstein", email = "daniel.himmelstein@gmail.com"}]
+license = "BSD-2-Clause-Patent OR CC0-1.0"
+license-files = ["LICENSE-BSD.md", "LICENSE-CC0.md"]
+description = "Hetnets in Python"
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+keywords = [
+    "hetnet",
+    "graph",
+    "heterogeneous",
+    "network",
+    "neo4j",
+    "hetio",
+    "hetnetpy",
+    "dwpc",
+    "rephetio",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "regex>=2022.1.18",
+]
+dynamic = ["version"]
+
+[project.readme]
+file = "README.md"
+content-type = "text/markdown; charset=UTF-8"
+
+[project.urls]
+Homepage = "https://github.com/hetio/hetnetpy"
+Source = "https://github.com/hetio/hetnetpy"
+Tracker = "https://github.com/hetio/hetnetpy/issues"
+
+[project.optional-dependencies]
+matrix = [
+    "numpy>=1.23",
+    "scipy>=1.9",
+]
+neo4j = [
+    "pandas>=1.5",
+    "py2neo>=2021.2.4",
+    "tqdm>=4.62",
+]
+stats = [
+    "matplotlib>=3.6",
+    "pandas>=1.5",
+    "seaborn>=0.13",
+]
+
+[dependency-groups]
+dev = [
+    "hetnetpy[matrix,neo4j,stats]",
+    "neo4j>=5",
+    "openpyxl>=3.1",
+    "prek>=0.5.12",
+    "pytest>=9.2",
+    "ty==1.5.0",
+]
+
+[tool.setuptools.packages.find]
+# hetio is a symlink to hetnetpy, so that code from before the rename still works.
+# On Windows, git may check it out as a plain file, which find then skips.
+include = ["hetnetpy", "hetio"]
+
+[tool.pytest]
+strict = true
+testpaths = ["test"]
+filterwarnings = [
+    "error",
+    # matplotlib's oldest supported versions call pyparsing by its former method names
+    "ignore:'.*' deprecated - use '.*':DeprecationWarning",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+# hetio is a symlink to hetnetpy; the notebook records how test data was made
+extend-exclude = ["hetio", "*.ipynb"]
+
+[tool.ruff.lint]
+select = [
+    "B",  # flake8-bugbear
+    "E",  # pycodestyle errors
+    "EXE",  # shebangs and executable bits
+    "F",  # pyflakes
+    "I",  # isort
+    "ISC",  # implicit string concatenation
+    "PGH",  # pygrep hooks: no blanket type ignores or noqa
+    "PIE",  # unnecessary statements
+    "PLE",  # pylint errors
+    "PT",  # flake8-pytest-style
+    "RUF",  # ruff
+    "UP",  # pyupgrade
+    "W",  # pycodestyle warnings
+    "YTT",  # sys.version comparisons
+]
+ignore = [
+    "B019",  # cached properties on metagraph elements, which live as long as the metagraph
+    "E501",  # line too long
+    "RUF001",  # en dashes in path strings are intentional
+    "RUF005",  # tuple concatenation reads fine
+]
+
+[tool.ty.terminal]
+error-on-warning = true
