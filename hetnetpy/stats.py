@@ -1,5 +1,6 @@
 import matplotlib
 import matplotlib.backends.backend_pdf
+import numpy
 import pandas
 import seaborn
 
@@ -55,6 +56,12 @@ def degrees_to_excel(graph, path):
     writer.close()
 
 
+def _plot_histogram(values, **kwargs):
+    """Plot a histogram with at most 50 bins, since degrees are often heavy-tailed."""
+    n_bins = len(numpy.histogram_bin_edges(values, bins="auto")) - 1
+    seaborn.histplot(x=values, bins=min(n_bins, 50), **kwargs)
+
+
 def plot_degrees_for_metanode(graph, metanode, col_wrap=2, facet_height=4):
     """
     Plots histograms of the degree distribution of each metaedge
@@ -70,7 +77,8 @@ def plot_degrees_for_metanode(graph, metanode, col_wrap=2, facet_height=4):
         col_wrap=col_wrap,
         height=facet_height,
     )
-    grid.map(seaborn.histplot, "degree")
+    grid.map(_plot_histogram, "degree")
+    grid.set_ylabels("")
     grid.set_titles("{col_name}")
     return grid
 
