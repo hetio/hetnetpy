@@ -1,36 +1,17 @@
 import functools
 import itertools
+import operator
 import textwrap
 
 import hetnetpy.hetnet
 
 
-@functools.lru_cache
-def import_py2neo():
-    """
-    Imports the py2neo library, checks its version, and sets the socket timeout if necessary
-    """
-    import pkg_resources
-    import py2neo
-
-    # Get py2neo version
-    PY2NEO_VER = pkg_resources.parse_version(py2neo.__version__)
-    version_tuple = PY2NEO_VER._version.release
-
-    # https://github.com/dhimmel/learn/issues/1
-    if version_tuple[0] < 4:
-        import py2neo.packages.httpstream
-
-        # Avoid SocketError
-        py2neo.packages.httpstream.http.socket_timeout = 1e8
-    return py2neo, version_tuple
-
-
 def export_neo4j(graph, uri, node_queue=200, edge_queue=5, show_progress=False):
     """Export hetnet to neo4j"""
+    import py2neo
+
     if show_progress:
         from tqdm import tqdm
-    py2neo, _ = import_py2neo()
 
     if isinstance(uri, py2neo.Graph):
         db_graph = uri
@@ -41,12 +22,14 @@ def export_neo4j(graph, uri, node_queue=200, edge_queue=5, show_progress=False):
     db_graph.delete_all()
 
     # Create uniqueness constrains and indexes
+    schema = db_graph.schema
+    assert schema is not None
     for metanode in graph.metagraph.get_nodes():
         label = metanode.neo4j_label
-        if "identifier" not in db_graph.schema.get_uniqueness_constraints(label):
-            db_graph.schema.create_uniqueness_constraint(label, "identifier")
-        if "name" not in db_graph.schema.get_indexes(label):
-            db_graph.schema.create_index(label, "name")
+        if "identifier" not in schema.get_uniqueness_constraints(label):
+            schema.create_uniqueness_constraint(label, "identifier")
+        if "name" not in schema.get_indexes(label):
+            schema.create_index(label, "name")
 
     # Create nodes
     creator = Creator(db_graph, node_queue)
@@ -105,18 +88,11 @@ class Creator(list):
             self.create()
 
     def create(self):
-        py2neo, version_tuple = import_py2neo()
-
         if not self:
             return
 
         # http://stackoverflow.com/a/37697792/4651668
-        if version_tuple[0] >= 3:
-            import operator
-
-            self.db_graph.create(functools.reduce(operator.or_, self))
-        else:
-            self.db_graph.create(*self)
+        self.db_graph.create(functools.reduce(operator.or_, self))
 
         self.n_created += len(self)
         del self[:]
@@ -131,6 +107,7 @@ def as_label(metanode):
     warnings.warn(
         "hetnetpy.neo4j.as_label is deprecated. Use metanode.neo4j_label instead.",
         DeprecationWarning,
+        stacklevel=2,
     )
     return metanode.neo4j_label
 
@@ -144,6 +121,7 @@ def as_type(metaedge):
     warnings.warn(
         "hetnetpy.neo4j.as_type is deprecated. Use metaedge.neo4j_rel_type instead.",
         DeprecationWarning,
+        stacklevel=2,
     )
     assert isinstance(metaedge, hetnetpy.hetnet.MetaEdge)
     return metaedge.neo4j_rel_type
@@ -190,7 +168,7 @@ def cypher_path(metarels):
 
     # Create cypher query
     q = f"(n0:{metarels[0][0]})"
-    for i, (source_label, target_label, rel_type, direction) in enumerate(metarels):
+    for i, (_source_label, target_label, rel_type, direction) in enumerate(metarels):
         kwargs = {
             "i": i + 1,
             "rel_type": rel_type,
@@ -581,99 +559,3 @@ def format_expanded_clause(pairs):
     if not pairs:
         return ""
     return "\nAND " + " AND ".join(f"n{a} <> n{b}" for a, b in pairs)
-
-
-def permute_rel_type(
-    uri,
-    rel_type,
-    nswap=None,
-    max_tries=None,
-    nswap_mult=10,
-    max_tries_mult=20,
-    seed=None,
-):
-    """
-    Permute the specified relationship type in a neo4j graph using the XSwap
-    algorithm [1]_.
-
-    Parameters
-    ----------
-    uri : str
-        neo4j server connection information
-    rel_type : str
-        the relationship type to permute
-    nswap : None or int, optional
-        the number of successful swaps to perform
-    max_tries : None or int, optional
-        the maximum number of attempted swaps
-    nswap_mult : float or int, optional
-        when `nswap_mult is None`, set `nswap` to the total number of
-        relationships multiplied by `nswap_mult`
-    max_tries_mult : float or int, optional
-        when `max_tries is None`, set `max_tries` to the total number of
-        relationships multiplied by `max_tries_mult`
-    seed : int or None, optional
-        value used to initialize the random generation of relationships for
-        swapping
-
-    References
-    ----------
-
-    .. [1] Sami Hanhijärvi, Gemma C. Garriga, Kai Puolamäki (2009)
-       Randomization Techniques for Graphs. SIAM International Conference on
-       Data Mining. https://doi.org/10.1137/1.9781611972795.67
-    """
-    import random
-
-    py2neo, _ = import_py2neo()
-
-    neo = py2neo.Graph(uri)
-
-    # retrieve relationship IDs
-    query = textwrap.dedent(
-        f"""\
-    MATCH ()-[r:{rel_type}]->()
-    RETURN id(r) AS id\
-    """
-    )
-    ids = [row.id for row in neo.cypher.execute(query)]
-    nrel = len(ids)
-    if nswap is None:
-        nswap = round(nrel * nswap_mult)
-    if max_tries is None:
-        max_tries = round(nrel * max_tries_mult)
-
-    query = textwrap.dedent(
-        f"""\
-    MATCH (u)-[r0:{rel_type}]->(v)
-    MATCH (x)-[r1:{rel_type}]->(y)
-    WHERE id(r0) = {{ id_0 }}
-    AND id(r1) = {{ id_1 }}
-    AND u <> x
-    AND v <> y
-    AND NOT exists((u)-[:{rel_type}]-(y))
-    AND NOT exists((x)-[:{rel_type}]-(v))
-    CREATE (u)-[nr0:{rel_type}]->(y)
-    CREATE (x)-[nr1:{rel_type}]->(v)
-    DELETE r0, r1
-    RETURN id(nr0) AS id_nr0, id(nr1) AS id_nr1\
-    """
-    )
-
-    swaps = 0
-    tries = 0
-    random.seed(seed, version=2)
-    while swaps < nswap and tries < max_tries:
-        index_0, index_1 = random.sample(range(nrel), 2)
-        id_0 = ids[index_0]
-        id_1 = ids[index_1]
-
-        result = neo.cypher.execute(query, id_0=id_0, id_1=id_1)
-        if result:
-            ids[index_0] = result.one.id_nr0
-            ids[index_1] = result.one.id_nr1
-            swaps += 1
-        tries += 1
-
-    stats = {"swaps": swaps, "tries": tries}
-    return stats

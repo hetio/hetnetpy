@@ -1,6 +1,7 @@
 import pathlib
 import textwrap
 
+import py2neo
 import pytest
 from neo4j import GraphDatabase
 
@@ -36,10 +37,12 @@ def test_construct_pdp_query():
     )
 
     assert len(pdp_query) > 0
-    driver = GraphDatabase.driver("bolt://neo4j.het.io")
 
     params = {"source": compound, "target": disease, "w": damping_exponent}
-    with driver.session() as session:
+    with (
+        GraphDatabase.driver("bolt://neo4j.het.io") as driver,
+        driver.session() as session,
+    ):
         results = session.run(pdp_query, params)
         results = results.data()
 
@@ -59,7 +62,10 @@ def test_construct_pdp_query():
     assert len(pdp_query) > 0
     assert old_pdp_query != pdp_query
 
-    with driver.session() as session:
+    with (
+        GraphDatabase.driver("bolt://neo4j.het.io") as driver,
+        driver.session() as session,
+    ):
         results = session.run(pdp_query, params)
         results = results.data()
 
@@ -181,10 +187,12 @@ def test_construct_dwpc_query():
         metapath, property="identifier", unique_nodes=True
     )
     assert len(query) > 0
-    driver = GraphDatabase.driver("bolt://neo4j.het.io")
 
     params = {"source": compound, "target": disease, "w": damping_exponent}
-    with driver.session() as session:
+    with (
+        GraphDatabase.driver("bolt://neo4j.het.io") as driver,
+        driver.session() as session,
+    ):
         results = session.run(query, params)
         results = results.single()
         assert results
@@ -195,7 +203,7 @@ def test_construct_dwpc_query():
 
 
 @pytest.mark.parametrize(
-    "style, identifier, expected_output",
+    ("style", "identifier", "expected_output"),
     [
         ("list", "name", "[node in nodes(path) | node.name] AS path,"),
         ("list", "identifier", "[node in nodes(path) | node.identifier] AS path,"),
@@ -229,5 +237,27 @@ def test_construct_path_return_clause_error():
     """
     Ensure that construct_path_return_clause throwns a ValueError when given an invalid style
     """
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="invalid_style is not a style"):
         hetnetpy.neo4j.create_path_return_clause("invalid_style")
+
+
+def test_creator_batches():
+    """
+    Test that Creator combines py2neo nodes into one subgraph per batch,
+    without needing a database.
+    """
+
+    class Database:
+        def __init__(self):
+            self.batches = []
+
+        def create(self, subgraph):
+            self.batches.append(len(subgraph.nodes))
+
+    database = Database()
+    creator = hetnetpy.neo4j.Creator(database, max_queue_size=2)
+    for i in range(3):
+        creator.append(py2neo.Node("Gene", identifier=i))
+    creator.create()
+    assert database.batches == [2, 1]
+    assert creator.n_created == 3
