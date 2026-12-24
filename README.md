@@ -34,8 +34,6 @@ In July 2019, the package was [renamed](https://github.com/hetio/hetnetpy/issues
 
 ## Installation
 
-[![PyPI](https://img.shields.io/pypi/v/hetnetpy.svg?logo=pypi&logoColor=white)](https://pypi.org/project/hetnetpy/)
-
 To install the current PyPI version (recommended), run:
 
 ```sh
