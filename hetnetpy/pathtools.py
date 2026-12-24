@@ -33,8 +33,9 @@ def path_degree_product(
         source_edges = edge.source.get_edges(edge.metaedge, exclude_masked)
         target_edges = edge.target.get_edges(edge.metaedge.inverse, exclude_masked)
         if exclude_edges:
-            source_edges -= exclude_edges
-            target_edges -= exclude_edges
+            # get_edges can return the node's own set, so do not modify it in place
+            source_edges = source_edges - exclude_edges
+            target_edges = target_edges - exclude_edges
         source_degree = len(source_edges)
         target_degree = len(target_edges)
         degrees.append(source_degree)
