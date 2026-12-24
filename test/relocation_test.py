@@ -15,7 +15,7 @@ def test_relocation_warning():
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", FutureWarning)
-        import hetio
+        hetio = importlib.import_module("hetio")
 
     # Reload module to ensure warning tiggers
     with pytest.warns(FutureWarning, match="package has been renamed to 'hetnetpy'"):
