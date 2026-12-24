@@ -46,7 +46,8 @@ Some modules need optional dependencies, which are available as extras:
 
 - `hetnetpy[matrix]` for adjacency matrices in `hetnetpy.matrix`
 - `hetnetpy[neo4j]` for exporting to Neo4j with `hetnetpy.neo4j`
-- `hetnetpy[stats]` for summary tables and plots in `hetnetpy.stats`
+- `hetnetpy[stats]` for summary tables and plots in `hetnetpy.stats`.
+  Writing Excel files also needs a package such as `openpyxl`.
 
 For the latest GitHub version, run:
 
