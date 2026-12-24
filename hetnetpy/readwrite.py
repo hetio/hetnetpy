@@ -151,7 +151,7 @@ def get_opener(filename):
     """
     Automatically detect compression and return the file opening function.
     """
-    type_, encoding = mimetypes.guess_type(filename)
+    _type, encoding = mimetypes.guess_type(filename)
     if encoding is None:
         opener = io.open
     else:
@@ -225,7 +225,7 @@ def writable_from_graph(graph, int_id=False, masked=True):
             continue
         edge_id_keys = ("source_id", "target_id", "kind", "direction")
         edge_id = edge.get_id()
-        edge_items = list(zip(edge_id_keys, edge_id))
+        edge_items = list(zip(edge_id_keys, edge_id, strict=True))
         edge_as_dict = collections.OrderedDict(edge_items)
         edge_as_dict["data"] = edge.data
         if int_id:
@@ -251,9 +251,9 @@ class Encoder(json.JSONEncoder):
 
 def write_nodetable(graph, path):
     """Write a tabular encoding of the graph nodes."""
-    rows = list()
+    rows: list[dict[str, str]] = []
     for node in graph.node_dict.values():
-        row = collections.OrderedDict()
+        row = {}
         row["kind"] = node.metanode.identifier
         row["id"] = str(node)
         row["name"] = node.name
@@ -276,7 +276,7 @@ def write_sif(graph, path, max_edges=None, seed=0):
     writer.writerow(["source", "metaedge", "target"])
     metaedge_to_edges = graph.get_metaedge_to_edges(exclude_inverts=True)
     random.seed(seed)
-    for metaedge, edges in metaedge_to_edges.items():
+    for edges in metaedge_to_edges.values():
         if max_edges is not None and len(edges) > max_edges:
             edges = random.sample(edges, k=max_edges)
         for edge in edges:

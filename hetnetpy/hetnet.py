@@ -26,6 +26,10 @@ class ElemMask:
 
 
 class IterMask:
+    @abc.abstractmethod
+    def mask_elem_iter(self):
+        pass
+
     def is_masked(self):
         return any(elem.is_masked() for elem in self.mask_elem_iter())
 
@@ -69,6 +73,8 @@ class BaseGraph:
 
 
 class BaseNode(ElemMask):
+    hash_: int
+
     def __init__(self, identifier):
         ElemMask.__init__(self)
         self.identifier = identifier
@@ -91,10 +97,17 @@ class BaseNode(ElemMask):
 
 
 class BaseEdge(ElemMask):
+    hash_: int
+    inverted: bool
+
     def __init__(self, source, target):
         ElemMask.__init__(self)
         self.source = source
         self.target = target
+
+    @abc.abstractmethod
+    def get_id(self):
+        pass
 
     def __hash__(self):
         try:
@@ -167,7 +180,7 @@ class BasePath(IterMask):
         """
         s = ""
         for edge in self:
-            *temp, kind, direction = edge.get_id()
+            *_temp, kind, direction = edge.get_id()
             source = (
                 edge.source.name if hasattr(edge, "name") else edge.source.identifier
             )
@@ -282,7 +295,7 @@ class MetaGraph(BaseGraph):
         """Create a new metagraph defined by its edges."""
         metagraph = MetaGraph()
         node_kinds = set()
-        for source_kind, target_kind, kind, direction in metaedge_tuples:
+        for source_kind, target_kind, _kind, _direction in metaedge_tuples:
             node_kinds.add(source_kind)
             node_kinds.add(target_kind)
         for kind in node_kinds:
@@ -362,7 +375,7 @@ class MetaGraph(BaseGraph):
 
         metapaths = [self.get_metapath_from_edges((edge,)) for edge in source.edges]
         previous_metapaths = list(metapaths)
-        for depth in range(1, max_length):
+        for _depth in range(1, max_length):
             current_metapaths = list()
             for metapath in previous_metapaths:
                 for add_edge in metapath.target().edges:
@@ -466,6 +479,9 @@ class MetaNode(BaseNode):
 
 
 class MetaEdge(BaseEdge):
+    inverse: "MetaEdge"
+    kind_abbrev: str
+
     def __init__(self, source, target, kind, direction):
         """source and target are MetaNodes."""
         BaseEdge.__init__(self, source, target)
@@ -511,8 +527,7 @@ class MetaEdge(BaseEdge):
         return re.sub("[<>]", "", metaedge.abbrev)
 
     def filesystem_str(self):
-        s = f"{self.source.abbrev}{self.kind_abbrev}{self.target.abbrev}-{self.direction}"
-        return s.translate(None, "><")
+        return re.sub("[<>]", "", f"{self.abbrev}-{self.direction}")
 
     @property
     @functools.lru_cache
@@ -526,6 +541,9 @@ class MetaEdge(BaseEdge):
 
 
 class MetaPath(BasePath):
+    inverse: "MetaPath"
+    sub: "MetaPath | None"
+
     def __init__(self, edges):
         """metaedges is a tuple of edges"""
         assert all(isinstance(edge, MetaEdge) for edge in edges)
@@ -542,7 +560,7 @@ class MetaPath(BasePath):
 
 
 class Graph(BaseGraph):
-    def __init__(self, metagraph, data=dict()):
+    def __init__(self, metagraph, data=None):
         """
         Create a graph.
 
@@ -553,9 +571,9 @@ class Graph(BaseGraph):
         """
         BaseGraph.__init__(self)
         self.metagraph = metagraph
-        self.data = data
+        self.data = {} if data is None else data
 
-    def add_node(self, kind, identifier, name=None, data={}):
+    def add_node(self, kind, identifier, name=None, data=None):
         """
         Add a node to the graph.
 
@@ -574,6 +592,8 @@ class Graph(BaseGraph):
         """
         if name is None:
             name = identifier
+        if data is None:
+            data = {}
         metanode = self.metagraph.node_dict[kind]
         node = Node(metanode, identifier, name, data)
         node_id = node.get_id()
@@ -582,7 +602,7 @@ class Graph(BaseGraph):
         self.n_nodes += 1
         return node
 
-    def add_edge(self, source_id, target_id, kind, direction, data=dict()):
+    def add_edge(self, source_id, target_id, kind, direction, data=None):
         """
         Add an edge to the graph. Edge cannot already exist.
 
@@ -627,6 +647,9 @@ class Graph(BaseGraph):
         inverse_id = target_id, source_id, kind, metaedge.inverse.direction
         assert edge_id not in self.edge_dict, "edge already exists"
         assert inverse_id not in self.edge_dict, "inverse edge already exists"
+
+        if data is None:
+            data = {}
 
         # Create edge
         edge = Edge(source, target, metaedge, data)
@@ -792,6 +815,8 @@ class Node(BaseNode):
 
 
 class Edge(BaseEdge):
+    inverse: "Edge"
+
     def __init__(self, source, target, metaedge, data):
         """source and target are Node objects. metaedge is the MetaEdge object
         representing the edge

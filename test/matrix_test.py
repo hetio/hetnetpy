@@ -61,14 +61,14 @@ def test_metaedge_to_adjacency_matrix(test_edge, dtype, dense_threshold):
 
     assert row_names == exp_row
     assert col_names == exp_col
-    assert type(adj_mat) == type(exp_adj)
+    assert type(adj_mat) is type(exp_adj)
     assert adj_mat.dtype == dtype
     assert adj_mat.shape == exp_adj.shape
     assert (adj_mat != exp_adj).sum() == 0
 
 
 @pytest.mark.parametrize(
-    "array,dense_threshold,expect_sparse",
+    ("array", "dense_threshold", "expect_sparse"),
     [
         ([[0, 0, 0, 0, 0, 0, 0]], 0, False),
         ([[0, 0, 0, 0, 0, 0, 0]], 0.3, True),

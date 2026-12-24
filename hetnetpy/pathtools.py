@@ -5,7 +5,7 @@ import operator
 from hetnetpy.hetnet import Node, Path
 
 
-def DWPC(paths, damping_exponent, exclude_edges=set(), exclude_masked=True):
+def DWPC(paths, damping_exponent, exclude_edges=frozenset(), exclude_masked=True):
     """
     Calculated the degree-weighted path count of a path.
     https://dx.doi.org/10.1371/journal.pcbi.1004259#article1.body1.sec4.sec3.sec6.p1
@@ -22,7 +22,7 @@ def DWPC(paths, damping_exponent, exclude_edges=set(), exclude_masked=True):
 
 
 def path_degree_product(
-    path, damping_exponent, exclude_edges=set(), exclude_masked=True
+    path, damping_exponent, exclude_edges=frozenset(), exclude_masked=True
 ):
     """
     Calculated the path degree product of a path.
@@ -51,8 +51,8 @@ def paths_from(
     metapath,
     duplicates=False,
     masked=True,
-    exclude_nodes=set(),
-    exclude_edges=set(),
+    exclude_nodes=frozenset(),
+    exclude_edges=frozenset(),
 ):
     """
     Return a list of Paths starting with source and following metapath.
@@ -116,8 +116,8 @@ def paths_between(
     metapath,
     duplicates=False,
     masked=True,
-    exclude_nodes=set(),
-    exclude_edges=set(),
+    exclude_nodes=frozenset(),
+    exclude_edges=frozenset(),
 ):
     """
     Retreive the paths starting with the node source and ending on the
