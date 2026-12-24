@@ -43,6 +43,41 @@ def test_disease_gene_example_dwpc():
     assert dwpc == pytest.approx(0.25 + 0.25 + 32**-0.5)
 
 
+@pytest.mark.parametrize("exclude_masked", [True, False])
+def test_dwpc_exclude_edges_does_not_change_graph(exclude_masked):
+    """
+    Excluding edges from a DWPC computation should not remove them from the graph.
+    """
+    path = os.path.join(directory, "data", "disease-gene-example-graph.json")
+    graph = hetnetpy.readwrite.read_graph(path)
+    metapath = graph.metagraph.metapath_from_abbrev("GiGaD")
+    source_id = "Gene", "IRF1"
+    target_id = "Disease", "Multiple Sclerosis"
+    paths = paths_between(graph, source_id, target_id, metapath)
+    exclude_edges = {paths[0][0], paths[0][0].inverse}
+
+    def get_node_edges():
+        return {
+            (node, metaedge): set(edges)
+            for node in graph.get_nodes()
+            for metaedge, edges in node.edges.items()
+        }
+
+    edges_before = get_node_edges()
+    dwpc_before = DWPC(paths, damping_exponent=0.5, exclude_masked=exclude_masked)
+    # exclude edges from paths that do not use them, since those have zero degrees
+    dwpc_excluded = DWPC(
+        paths[1:],
+        damping_exponent=0.5,
+        exclude_edges=exclude_edges,
+        exclude_masked=exclude_masked,
+    )
+    assert get_node_edges() == edges_before
+    assert dwpc_excluded > DWPC(paths[1:], 0.5, exclude_masked=exclude_masked)
+    dwpc_after = DWPC(paths, damping_exponent=0.5, exclude_masked=exclude_masked)
+    assert dwpc_after == dwpc_before
+
+
 def test_bupropion_CbGpPWpGaD_traversal():
     """
     Test traveral and degree-weighted walk/path counts for the CbGpPWpGaD
