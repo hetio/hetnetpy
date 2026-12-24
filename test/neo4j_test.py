@@ -202,6 +202,62 @@ def test_construct_dwpc_query():
     assert dwpc == pytest.approx(0.03287590886921623)
 
 
+@pytest.mark.parametrize("property", ["name", "identifier"])
+@pytest.mark.parametrize(
+    "construct_query",
+    [hetnetpy.neo4j.construct_dwpc_query, hetnetpy.neo4j.construct_pdp_query],
+)
+def test_index_hint_uses_lookup_property(construct_query, property):
+    directory = pathlib.Path(__file__).parent.absolute()
+    path = directory.joinpath("data/hetionet-v1.0-metagraph.json")
+    metagraph = hetnetpy.readwrite.read_metagraph(path)
+    metapath = metagraph.metapath_from_abbrev("CbGpPWpGaD")
+    query = construct_query(
+        metapath, property=property, join_hint=False, index_hint=True
+    )
+    assert query.splitlines()[1:4] == [
+        f"USING INDEX n0:Compound({property})",
+        f"USING INDEX n4:Disease({property})",
+        f"WHERE n0.{property} = {{ source }}",
+    ]
+
+
+def test_index_hint_single_edge():
+    """
+    Neo4j rejects two hints for one node, so a single edge gets no midpoint join hint.
+    """
+    directory = pathlib.Path(__file__).parent.absolute()
+    path = directory.joinpath("data/hetionet-v1.0-metagraph.json")
+    metagraph = hetnetpy.readwrite.read_metagraph(path)
+    metapath = metagraph.metapath_from_abbrev("CbG")
+    assert "USING JOIN ON n0" in hetnetpy.neo4j.construct_dwpc_query(metapath)
+    query = hetnetpy.neo4j.construct_dwpc_query(metapath, index_hint=True)
+    assert "USING JOIN" not in query
+    assert query.count("USING INDEX") == 2
+
+
+@pytest.mark.parametrize("join_hint", [False, "midpoint"])
+def test_index_hint_dwpc(join_hint):
+    """
+    Test that a database accepts index hints and that they do not affect the DWPC.
+    """
+    directory = pathlib.Path(__file__).parent.absolute()
+    path = directory.joinpath("data/hetionet-v1.0-metagraph.json")
+    metagraph = hetnetpy.readwrite.read_metagraph(path)
+    metapath = metagraph.metapath_from_abbrev("CbGpPWpGaD")
+    query = hetnetpy.neo4j.construct_dwpc_query(
+        metapath, property="identifier", join_hint=join_hint, index_hint=True
+    )
+    params = {"source": "DB01156", "target": "DOID:0050742", "w": 0.4}
+    with (
+        GraphDatabase.driver("bolt://neo4j.het.io") as driver,
+        driver.session() as session,
+    ):
+        result = session.run(query, params).single()
+    assert result is not None
+    assert result["DWPC"] == pytest.approx(0.03287590886921623)
+
+
 @pytest.mark.parametrize(
     ("style", "identifier", "expected_output"),
     [
