@@ -58,7 +58,6 @@ def open_read_file(path, text_mode=True):
     mode = "rt" if text_mode else "rb"
     # Read from URL
     if re.match("^(http|ftp)s?://", path):
-
         with urlopen(path) as response:
             content = response.read()
 

@@ -161,9 +161,7 @@ def permute_pair_list(
 
     if log:
         logging.info(
-            "{} edges, {} permutations (seed = {}, directed = {}, {} excluded_edges)".format(
-                edge_number, n_perm, seed, directed, len(excluded_pair_set)
-            )
+            f"{edge_number} edges, {n_perm} permutations (seed = {seed}, directed = {directed}, {len(excluded_pair_set)} excluded_edges)"
         )
 
     orig_pair_set = pair_set.copy()
@@ -172,7 +170,6 @@ def permute_pair_list(
 
     stats = list()
     for i in range(n_perm):
-
         # Same two random edges
         i_0 = random.randrange(edge_number)
         i_1 = random.randrange(edge_number)

@@ -76,8 +76,12 @@ def export_neo4j(graph, uri, node_queue=200, edge_queue=5, show_progress=False):
         rel_type = metaedge.neo4j_rel_type
         source_label = metaedge.source.neo4j_label
         target_label = metaedge.target.neo4j_label
-        source = db_graph.nodes.match(source_label, identifier=edge.source.identifier).first()
-        target = db_graph.nodes.match(target_label, identifier=edge.target.identifier).first()
+        source = db_graph.nodes.match(
+            source_label, identifier=edge.source.identifier
+        ).first()
+        target = db_graph.nodes.match(
+            target_label, identifier=edge.target.identifier
+        ).first()
         data = sanitize_data(edge.data)
         neo_rel = py2neo.Relationship(source, rel_type, target, **data)
         creator.append(neo_rel)
@@ -253,21 +257,16 @@ def construct_using_clause(metarels, join_hint, index_hint):
     using_query = ""
     # Specify index hint for node lookup
     if index_hint:
-        using_query = (
-            "\n"
-            + textwrap.dedent(
-                """\
+        using_query = "\n" + textwrap.dedent(
+            """\
         USING INDEX n0:{source_label}({property})
         USING INDEX n{length}:{target_label}({property})
         """
-            )
-            .rstrip()
-            .format(
-                property=property,
-                source_label=metarels[0][0],
-                target_label=metarels[-1][1],
-                length=len(metarels),
-            )
+        ).rstrip().format(
+            property=property,
+            source_label=metarels[0][0],
+            target_label=metarels[-1][1],
+            length=len(metarels),
         )
 
     # Specify join hint with node to join on
@@ -338,13 +337,9 @@ def create_path_return_clause(path_style="list", return_property="name"):
         which node property to use to describe the path
     """
     if path_style == "string":
-        return "substring(reduce(s = '', node IN nodes(path)| s + '–' + node.{property}), 1) AS path,".format(
-            property=return_property
-        )
+        return f"substring(reduce(s = '', node IN nodes(path)| s + '–' + node.{return_property}), 1) AS path,"
     elif path_style == "list":
-        return "[node in nodes(path) | node.{property}] AS path,".format(
-            property=return_property
-        )
+        return f"[node in nodes(path) | node.{return_property}] AS path,"
     elif path_style == "id_lists":
         return (
             "[node IN nodes(path) | id(node)] AS node_ids,\n"
@@ -352,9 +347,9 @@ def create_path_return_clause(path_style="list", return_property="name"):
         )
     else:
         err_string = (
-            "{style} is not a style currently implemented by create_path_return_clause. "
+            f"{path_style} is not a style currently implemented by create_path_return_clause. "
             "Valid styles are 'list', 'string', and 'id_lists'."
-        ).format(style=path_style)
+        )
         raise ValueError(err_string)
 
 
@@ -636,12 +631,10 @@ def permute_rel_type(
 
     # retrieve relationship IDs
     query = textwrap.dedent(
-        """\
+        f"""\
     MATCH ()-[r:{rel_type}]->()
     RETURN id(r) AS id\
-    """.format(
-            rel_type=rel_type
-        )
+    """
     )
     ids = [row.id for row in neo.cypher.execute(query)]
     nrel = len(ids)
@@ -651,7 +644,7 @@ def permute_rel_type(
         max_tries = round(nrel * max_tries_mult)
 
     query = textwrap.dedent(
-        """\
+        f"""\
     MATCH (u)-[r0:{rel_type}]->(v)
     MATCH (x)-[r1:{rel_type}]->(y)
     WHERE id(r0) = {{ id_0 }}
@@ -664,9 +657,7 @@ def permute_rel_type(
     CREATE (x)-[nr1:{rel_type}]->(v)
     DELETE r0, r1
     RETURN id(nr0) AS id_nr0, id(nr1) AS id_nr1\
-    """.format(
-            rel_type=rel_type
-        )
+    """
     )
 
     swaps = 0
