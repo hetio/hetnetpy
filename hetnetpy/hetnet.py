@@ -771,7 +771,9 @@ class Graph(BaseGraph):
                         continue
                     kind = metaedge.kind
                     direction = metaedge.direction
-                    graph.add_edge(node, target_id, kind, direction)
+                    graph.add_edge(
+                        node, target_id, kind, direction, data=edge.data.copy()
+                    )
 
         return graph
 
