@@ -1,6 +1,8 @@
 import pathlib
 
 import matplotlib
+import matplotlib.pyplot
+import numpy
 import pandas
 import pytest
 
@@ -21,6 +23,15 @@ def test_plot_degrees(graph, tmp_path):
     path = tmp_path.joinpath("degrees.pdf")
     hetnetpy.stats.plot_degrees(graph, path)
     assert path.read_bytes().startswith(b"%PDF")
+
+
+def test_histogram_limits_bins():
+    """Heavy-tailed degrees should not produce thousands of bars."""
+    degrees = [1 + 4000 // i for i in range(1, 3001)]
+    assert len(numpy.histogram_bin_edges(degrees, bins="auto")) > 51
+    _, axes = matplotlib.pyplot.subplots()
+    hetnetpy.stats._plot_histogram(degrees, ax=axes)
+    assert len(axes.patches) == 50
 
 
 def test_degrees_to_excel(graph, tmp_path):
