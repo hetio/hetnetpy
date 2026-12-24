@@ -4,7 +4,6 @@
 [![PyPI](https://img.shields.io/pypi/v/hetnetpy.svg?logo=pypi&logoColor=white)](https://pypi.org/project/hetnetpy/)
 [![Latest DOI](https://zenodo.org/badge/14475/dhimmel/hetio.svg)](https://zenodo.org/badge/latestdoi/14475/dhimmel/hetio)
 [![GitHub issues](https://img.shields.io/github/issues/hetio/hetnetpy.svg?logo=github)](https://github.com/hetio/hetnetpy/issues)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg?logo=python)](https://github.com/python/black)
 
 ## Overview
 
@@ -43,15 +42,17 @@ To install the current PyPI version (recommended), run:
 pip install hetnetpy
 ```
 
+Some modules need optional dependencies, which are available as extras:
+
+- `hetnetpy[matrix]` for adjacency matrices in `hetnetpy.matrix`
+- `hetnetpy[neo4j]` for exporting to Neo4j with `hetnetpy.neo4j`
+- `hetnetpy[stats]` for summary tables and plots in `hetnetpy.stats`
+
 For the latest GitHub version, run:
 
 ```sh
-pip install git+https://github.com/hetio/hetnetpy.git#egg=hetnetpy
+pip install git+https://github.com/hetio/hetnetpy.git
 ```
-
-For development, clone or download-and-extract the repository. Then run `pip install --editable .` from the repository's root directory. The `--editable` flag specifies [editable](https://pythonhosted.org/setuptools/setuptools.html#development-mode) mode, so updating the source updates your installation.
-
-Once installed, tests can be executed by running `py.test test/` from the repository's root directory. 
 
 ## Design
 
@@ -64,17 +65,23 @@ A Graph object stores a heterogeneous network and relies on the following classe
 
 ## Development
 
-This repo uses pre-commit:
-
 ```sh
-# run once per local repo before committing
-pre-commit install
+# install the package and its dev dependency group
+uv sync
+
+# install git hooks
+uv run prek install
+
+# run all prek checks
+uv run prek run --all-files
+
+# run tests, some of which need internet access
+uv run pytest
 ```
 
-This following is only relevant for maintainers.
-Create a new release at <https://github.com/hetio/hetnetpy/releases/new>.
-GitHub Actions will build the distribution and upload it to PyPI.
-The version information inferred from the Git tag using [setuptools_scm](https://github.com/pypa/setuptools_scm/).
+Maintainers create releases on [GitHub](https://github.com/hetio/hetnetpy/releases/new).
+The release workflow then builds the distribution and uploads it to PyPI using [trusted publishing](https://docs.pypi.org/trusted-publishers/).
+The version is inferred from the Git tag using [setuptools_scm](https://github.com/pypa/setuptools_scm/).
 
 ## License
 

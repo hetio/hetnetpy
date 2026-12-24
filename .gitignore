@@ -5,6 +5,10 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 build/
+dist/
+.ruff_cache/
+.venv
+uv.lock
 
 # System specific files
 
